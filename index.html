@@ -2121,8 +2121,10 @@ function tmBoard(){
   return h+`</tbody></table></div>`;
 }
 let dragT=null;
-// 업무카드 → 칸반 칸 (실적=완료, 계획은 기간 기준: 시작 전=예정, 진행 중=진행중, 종료=완료)
-function cardStat(c){const T=ymd(new Date()),e=c.end||c.date;if(c.kind==='실적')return'완료';return c.date>T?'예정':e>=T?'진행중':'완료';}
+// 업무카드 → 칸반 칸 (실적=완료, 실적 등록된 계획=완료, 그 외 계획은 기간 기준: 시작 전=예정, 진행 중=진행중, 기간 경과=지연)
+function cardStat(c){const T=ymd(new Date()),e=c.end||c.date;if(c.kind==='실적')return'완료';
+  if(cards.some(r=>r.kind==='실적'&&(r.srcId===c.id||(r.unit===c.unit&&r.ownerId===c.ownerId&&r.title===c.title))))return'완료'; // 실적이 등록된 계획
+  return c.date>T?'예정':e>=T?'진행중':'지연';} // 기간이 지났는데 실적이 없으면 지연
 function tmKan(){
   const cols=[['예정','#64748b'],['진행중','#1a6fc4'],['지연','#b91c1c'],['완료','#0f6e56']];
   const ppl=tmPeople();
