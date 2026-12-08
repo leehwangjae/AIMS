@@ -500,7 +500,8 @@ body{font-family:var(--fn);background:var(--bg);color:var(--tx);min-height:100vh
   <div class="mhd"><span id="MET">일정 추가</span><button onclick="cm('ME')">×</button></div>
   <div class="mbd"><div class="fg">
     <div class="fgf"><label class="fl">일정명</label><input class="fi" id="e_ti"></div>
-    <div><label class="fl">날짜</label><input class="fi" id="e_d" type="date"></div>
+    <div><label class="fl">시작일</label><input class="fi" id="e_d" type="date" onchange="const x=document.getElementById('e_e');if(x.value&&x.value<this.value)x.value=this.value"></div>
+    <div><label class="fl">종료일 <span style="font-weight:400;color:var(--tx3)">(기간 일정일 때만)</span></label><input class="fi" id="e_e" type="date"></div>
     <div><label class="fl">단위사업</label><select class="fi" id="e_u"><option>전체</option><option>1-1</option><option>1-2</option><option>1-3</option><option value="2-1">2-1 AI</option></select></div>
     <div><label class="fl">유형</label><select class="fi" id="e_et"><option>회의</option><option>현장방문</option><option>프로그램</option><option>제출</option><option>보고</option><option>기타</option></select></div>
     <div><label class="fl">담당자</label><input class="fi" id="e_w"></div>
@@ -1096,7 +1097,10 @@ function allI(){
   const out=[];
   tasks.forEach(t=>out.push({date:t.due,label:t.title,unit:t.unit,color:UC[t.unit]||'#1a6fc4',src:'task'}));
   reports.forEach(r=>out.push({date:r.due,label:r.rtype+': '+r.title,unit:'전체',color:'#4338ca',src:'report'}));
-  events.forEach(e=>out.push({date:e.date,label:e.title,unit:e.unit,color:UC[e.unit]||'#1a6fc4',eid:e.id,src:'event'}));
+  events.forEach(e=>{const col=UC[e.unit]||'#1a6fc4';
+    if(e.end&&e.end>e.date){const a=new Date(e.date),n=Math.min(Math.round((new Date(e.end)-a)/864e5)+1,92);
+      for(let i=0;i<n;i++){const d=new Date(a);d.setDate(a.getDate()+i);out.push({date:ymd(d),label:`${e.title} (${i+1}/${n}일차 · ${e.date.slice(5).replace('-','.')}~${e.end.slice(5).replace('-','.')})`,unit:e.unit,color:col,eid:e.id,src:'event'});}}
+    else out.push({date:e.date,label:e.title,unit:e.unit,color:col,eid:e.id,src:'event'});});
   return out;
 }
 function rWCal(){
@@ -1273,7 +1277,7 @@ function bfaDist(b,al,ex){ // ERP 합계에 맞춰 기존 분야 비율대로 �
 function opB(id){if(!isAdmin()){toast('관리자 권한이 필요합니다','e');return;}eB=id||null;document.getElementById('MBT').textContent=id?'예산 항목 수정':'예산 항목 추가';document.getElementById('b_cl').innerHTML=[...new Set(budget.map(b=>b.cat))].map(c=>'<option value="'+esc(c)+'">').join('');if(id){const b=budget.find(x=>x.id===id);if(b){document.getElementById('b_u').value=b.unit;document.getElementById('b_bt').value=b.btype;document.getElementById('b_c').value=b.cat;document.getElementById('b_n').value=b.name;document.getElementById('b_f').value=b.fld||'';document.getElementById('b_a').value=b.al;document.getElementById('b_e').value=b.ex;FL.forEach((f,i)=>{document.getElementById('bfa_'+i+'a').value=b.fa?b.fa[f].al:'';document.getElementById('bfa_'+i+'e').value=b.fa?b.fa[f].ex:'';});}}else{['b_n','b_a','b_e','b_f'].forEach(i=>document.getElementById(i).value='');FL.forEach((f,i)=>{document.getElementById('bfa_'+i+'a').value='';document.getElementById('bfa_'+i+'e').value='';});}bfaShow();om('MB');}
 function opD(id){eD=id||null;pFiles=[];document.getElementById('MDT').textContent=id?'기안 수정':'기안 추가';if(id){const d=dokuments.find(x=>x.id===id);if(d){document.getElementById('d_tp').value=d.dtype;document.getElementById('d_u').value=d.unit;document.getElementById('d_ti').value=d.title;document.getElementById('d_dt').value=d.date;document.getElementById('d_w').value=d.who;document.getElementById('d_s').value=d.stat;pFiles=d.files?[...d.files]:[];}}else{['d_ti','d_dt'].forEach(i=>document.getElementById(i).value='');document.getElementById('d_w').value=CU?.name||'';}rFL();om('MD');}
 function opR(id){eR=id||null;document.getElementById('MRT').textContent=id?'보고서 수정':'보고서 추가';if(id){const r=reports.find(x=>x.id===id);if(r){document.getElementById('r_tp').value=r.rtype;document.getElementById('r_wk').value=r.wkKey||'';document.getElementById('r_ti').value=r.title;document.getElementById('r_d').value=r.due;document.getElementById('r_w').value=r.who;document.getElementById('r_s').value=r.stat;}}else{['r_ti','r_d','r_wk'].forEach(i=>document.getElementById(i).value='');document.getElementById('r_w').value=CU?.name||'';}om('MR');}
-function opE(id){eE=id||null;document.getElementById('MET').textContent=id?'일정 수정':'일정 추가';if(id){const e=events.find(x=>x.id===id);if(e){document.getElementById('e_ti').value=e.title;document.getElementById('e_d').value=e.date;document.getElementById('e_u').value=e.unit;document.getElementById('e_et').value=e.etype;document.getElementById('e_w').value=e.who;document.getElementById('e_m').value=e.memo||'';}}else{['e_ti','e_d','e_m'].forEach(i=>document.getElementById(i).value='');document.getElementById('e_w').value=CU?.name||'';}om('ME');}
+function opE(id){eE=id||null;document.getElementById('MET').textContent=id?'일정 수정':'일정 추가';if(id){const e=events.find(x=>x.id===id);if(e){document.getElementById('e_ti').value=e.title;document.getElementById('e_d').value=e.date;document.getElementById('e_e').value=e.end||'';document.getElementById('e_u').value=e.unit;document.getElementById('e_et').value=e.etype;document.getElementById('e_w').value=e.who;document.getElementById('e_m').value=e.memo||'';}}else{['e_ti','e_d','e_e','e_m'].forEach(i=>document.getElementById(i).value='');document.getElementById('e_w').value=CU?.name||'';}om('ME');}
 function opWK(unit,sec,id){eW=id||null;if(unit)document.getElementById('w_u').value=unit;if(sec)document.getElementById('w_s').value=sec;if(id&&unit&&sec){const key=gWK(wkO);const item=weeklyData[key]?.[unit]?.[sec]?.find(i=>i.id===id);if(item){document.getElementById('w_t').value=item.text;document.getElementById('w_w').value=item.who;document.getElementById('w_tp').value=item.type||'일반행정';}}else{document.getElementById('w_t').value='';document.getElementById('w_w').value=CU?.name||'';}om('MWK');}
 
 // ── SAVERS ──
@@ -1290,7 +1294,7 @@ function svB(){let unit=document.getElementById('b_u').value,btype=document.getE
   let fa=null;if(unit==='1-1'&&FL.some((f,i)=>document.getElementById('bfa_'+i+'a').value!==''||document.getElementById('bfa_'+i+'e').value!=='')){fa={};FL.forEach((f,i)=>{fa[f]={al:parseInt(document.getElementById('bfa_'+i+'a').value)||0,ex:parseInt(document.getElementById('bfa_'+i+'e').value)||0};});al=FL.reduce((t,f)=>t+fa[f].al,0);ex=FL.reduce((t,f)=>t+fa[f].ex,0);}if(eB){const idx=budget.findIndex(b=>b.id===eB);if(idx>-1){const o={...budget[idx],unit,btype,cat,name,al,ex,fld:fa?'':fld,upd:ymd(new Date())};if(fa)o.fa=fa;else delete o.fa;budget[idx]=o;}}else{const o={id:Date.now(),unit,btype,cat,name,al,ex,fld:fa?'':fld,upd:ymd(new Date())};if(fa)o.fa=fa;budget.push(o);}sv('budget',budget);cm('MB');rBud();toast('저장되었습니다');}
 function svD(){const dtype=document.getElementById('d_tp').value,unit=document.getElementById('d_u').value,title=document.getElementById('d_ti').value.trim(),date=document.getElementById('d_dt').value,who=document.getElementById('d_w').value.trim(),stat=document.getElementById('d_s').value;if(!title)return;if(eD){const idx=dokuments.findIndex(d=>d.id===eD);if(idx>-1)dokuments[idx]={...dokuments[idx],dtype,unit,title,date,who,stat,files:[...pFiles]};}else dokuments.push({id:Date.now(),dtype,unit,title,date,who,ownerId:CU?.id||'admin',stat,files:[...pFiles]});sv('dokuments',dokuments);cm('MD');rPer();toast('기안이 저장되었습니다');}
 function svR(){const rtype=document.getElementById('r_tp').value,wkKey=document.getElementById('r_wk').value.trim(),title=document.getElementById('r_ti').value.trim(),due=document.getElementById('r_d').value,who=document.getElementById('r_w').value.trim(),stat=document.getElementById('r_s').value;if(!title)return;if(eR){const idx=reports.findIndex(r=>r.id===eR);if(idx>-1)reports[idx]={...reports[idx],rtype,wkKey,title,due,who,stat};}else reports.push({id:Date.now(),rtype,wkKey,title,due,who,ownerId:CU?.id||'admin',stat});sv('reports',reports);cm('MR');rPer();toast('저장되었습니다');}
-function svE(){const title=document.getElementById('e_ti').value.trim(),date=document.getElementById('e_d').value,unit=document.getElementById('e_u').value,etype=document.getElementById('e_et').value,who=document.getElementById('e_w').value.trim(),memo=document.getElementById('e_m').value.trim();if(!title||!date)return;if(eE){if(!canEv(eE)){toast('본인이 등록한 일정만 수정할 수 있습니다','e');return;}const idx=events.findIndex(e=>e.id===eE);if(idx>-1)events[idx]={...events[idx],title,date,unit,etype,who,memo};}else events.push({id:Date.now(),title,date,unit,etype,who:who||CU?.name||'',ownerId:CU?.id||'',memo});sv('events',events);cm('ME');rSch();toast('일정이 저장되었습니다');}
+function svE(){const title=document.getElementById('e_ti').value.trim(),date=document.getElementById('e_d').value,unit=document.getElementById('e_u').value,etype=document.getElementById('e_et').value,who=document.getElementById('e_w').value.trim(),memo=document.getElementById('e_m').value.trim();let end=document.getElementById('e_e').value;if(!title||!date)return;if(end&&end<date){toast('종료일은 시작일 이후여야 합니다','e');return;}if(end===date)end='';if(eE){if(!canEv(eE)){toast('본인이 등록한 일정만 수정할 수 있습니다','e');return;}const idx=events.findIndex(e=>e.id===eE);if(idx>-1)events[idx]={...events[idx],title,date,end,unit,etype,who,memo};}else events.push({id:Date.now(),title,date,end,unit,etype,who:who||CU?.name||'',ownerId:CU?.id||'',memo});sv('events',events);cm('ME');rSch();toast('일정이 저장되었습니다');}
 function svWK(){const key=gWK(wkO);eWK(key);const unit=document.getElementById('w_u').value,sec=document.getElementById('w_s').value,text=document.getElementById('w_t').value.trim(),who=document.getElementById('w_w').value.trim(),type=document.getElementById('w_tp').value;if(!text)return;if(eW){const idx=weeklyData[key][unit][sec].findIndex(i=>i.id===eW);if(idx>-1)weeklyData[key][unit][sec][idx]={...weeklyData[key][unit][sec][idx],text,who,type};}else weeklyData[key][unit][sec].push({id:Date.now(),text,who,ownerId:CU?.id||'admin',type});sv('weeklyData',weeklyData);cm('MWK');rPer();toast('저장되었습니다');}
 
 // ── DELETERS ──
@@ -2276,8 +2280,8 @@ function dRollStart(nx,T){
   const box=document.getElementById('dRoll');if(!box)return;
   const draw=()=>{
     if(!nx.length){box.innerHTML='<div class="dkv" style="font-size:17px">예정 없음</div><div class="dks">10일 내 일정이 없습니다</div>';document.getElementById('dRollN').textContent='';return;}
-    const e=nx[dRi%nx.length],n=Math.round((new Date(e.date)-T)/864e5);
-    box.innerHTML=`<div class="dkv" style="font-size:17px;white-space:normal;line-height:1.3">${esc(e.title)}</div><div class="dks">${e.date.slice(5).replace('-','.')} · ${n===0?'오늘':'D-'+n}${e.etype?' · '+esc(e.etype):''}${e.unit?' · '+esc(e.unit):''}</div>`;
+    const e=nx[dRi%nx.length],n=Math.round((new Date(e.date)-T)/864e5),rg=e.end&&e.end>e.date,dt=e.date.slice(5).replace('-','.')+(rg?'~'+e.end.slice(5).replace('-','.'):'');
+    box.innerHTML=`<div class="dkv" style="font-size:17px;white-space:normal;line-height:1.3">${esc(e.title)}</div><div class="dks">${dt} · ${n<0?'진행중':n===0?'오늘':'D-'+n}${e.etype?' · '+esc(e.etype):''}${e.unit?' · '+esc(e.unit):''}</div>`;
     document.getElementById('dRollN').textContent=nx.length>1?(dRi%nx.length+1)+' / '+nx.length:'';
   };
   dRi=0;draw();
@@ -2322,8 +2326,8 @@ function rDash(){
   const avgI=wi.length?Math.round(wi.reduce((a,i)=>a+Math.min(i.a26/i.t26,1),0)/wi.length*100):0;
   const done=tasks.filter(t=>t.stat==='완료').length,late=tasks.filter(t=>t.stat==='지연').length,ing=tasks.filter(t=>t.stat==='진행중').length;
   const tp=pct(done,tasks.length);
-  const wk=events.filter(e=>e.date>=td&&e.date<=dd(7)).sort((a,b)=>a.date.localeCompare(b.date));
-  const nx=events.filter(e=>e.date>=td&&e.date<=dd(10)).sort((a,b)=>a.date.localeCompare(b.date));
+  const wk=events.filter(e=>(e.end||e.date)>=td&&e.date<=dd(7)).sort((a,b)=>a.date.localeCompare(b.date));
+  const nx=events.filter(e=>(e.end||e.date)>=td&&e.date<=dd(10)).sort((a,b)=>Math.max(a.date,td)>Math.max(b.date,td)?1:Math.max(a.date,td)<Math.max(b.date,td)?-1:0);
   const dow=['일','월','화','수','목','금','토'][T.getDay()];
   let h=`<div class="dh"><div><h2>${esc(CU?CU.name:'')}님, 안녕하세요</h2><p>${T.getFullYear()}년 ${T.getMonth()+1}월 ${T.getDate()}일 (${dow}) · 인천대 RISE 미래인재개발팀 사업 현황</p></div></div>
   <div class="dk">
@@ -2397,11 +2401,11 @@ function rMTeam(){
   document.getElementById('t-per').innerHTML=`<div class="dh"><div><h2>팀 업무 현황</h2><p>구성원별 오늘·이번 주 업무</p></div></div>`+dBoardM();
 }
 function rMSch(){
-  const T=ymd(new Date()),l=events.filter(e=>e.date>=T).sort((a,b)=>a.date.localeCompare(b.date)),dn=['일','월','화','수','목','금','토'];
+  const T=ymd(new Date()),l=events.filter(e=>(e.end||e.date)>=T).sort((a,b)=>a.date.localeCompare(b.date)),dn=['일','월','화','수','목','금','토'];
   let h=`<div class="dh"><div><h2>사업 일정</h2><p>오늘 이후 예정 ${l.length}건</p></div></div>`,last='';
   l.forEach(e=>{const m=e.date.slice(0,7);if(m!==last){last=m;h+=`<div class="dpt" style="margin:14px 2px 8px">${+m.slice(5)}월</div>`;}
     const d=new Date(e.date),n=Math.round((d-new Date(T))/864e5);
-    h+=`<div class="dp" style="margin-bottom:8px;padding:12px 14px;display:flex;gap:12px;align-items:center"><div style="text-align:center;min-width:42px"><div style="font-size:20px;font-weight:800">${d.getDate()}</div><div class="dks">${dn[d.getDay()]}</div></div><div style="flex:1;min-width:0"><div style="font-weight:600">${esc(e.title)}</div><div class="dks">${e.etype?esc(e.etype)+' · ':''}${e.unit?ub(e.unit):''}</div></div><b style="color:${n<=3?'var(--rd)':'var(--tx2)'};font-size:13px">${n===0?'오늘':'D-'+n}</b></div>`;});
+    h+=`<div class="dp" style="margin-bottom:8px;padding:12px 14px;display:flex;gap:12px;align-items:center"><div style="text-align:center;min-width:42px"><div style="font-size:20px;font-weight:800">${d.getDate()}</div><div class="dks">${dn[d.getDay()]}</div></div><div style="flex:1;min-width:0"><div style="font-weight:600">${esc(e.title)}</div><div class="dks">${e.end&&e.end>e.date?e.date.slice(5).replace('-','.')+'~'+e.end.slice(5).replace('-','.')+' · ':''}${e.etype?esc(e.etype)+' · ':''}${e.unit?ub(e.unit):''}</div></div><b style="color:${n<0?'var(--gn)':n<=3?'var(--rd)':'var(--tx2)'};font-size:13px">${n<0?'진행중':n===0?'오늘':'D-'+n}</b></div>`;});
   if(!l.length)h+='<div style="color:var(--tx3);text-align:center;padding:30px 0">예정된 일정이 없습니다</div>';
   document.getElementById('t-sch').innerHTML=h;
 }
