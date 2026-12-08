@@ -2121,20 +2121,28 @@ function tmBoard(){
   return h+`</tbody></table></div>`;
 }
 let dragT=null;
+// 업무카드 → 칸반 칸 (실적=완료, 계획은 기간 기준: 시작 전=예정, 진행 중=진행중, 종료=완료)
+function cardStat(c){const T=ymd(new Date()),e=c.end||c.date;if(c.kind==='실적')return'완료';return c.date>T?'예정':e>=T?'진행중':'완료';}
 function tmKan(){
   const cols=[['예정','#64748b'],['진행중','#1a6fc4'],['지연','#b91c1c'],['완료','#0f6e56']];
   const ppl=tmPeople();
-  let h=`<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><label style="font-size:13.5px">담당자</label><select class="fi" style="width:160px" onchange="tmP=this.value;rPer()"><option>전체</option>${ppl.map(p=>`<option value="${esc(p.id)}"${tmP===p.id?' selected':''}>${esc(p.name)}</option>`).join('')}</select><span style="font-size:12.5px;color:var(--tx2)">카드를 끌어서 다른 열에 놓으면 상태가 바뀝니다 (본인·마스터만)</span></div>
+  let h=`<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><label style="font-size:13.5px">담당자</label><select class="fi" style="width:160px" onchange="tmP=this.value;rPer()"><option>전체</option>${ppl.map(p=>`<option value="${esc(p.id)}"${tmP===p.id?' selected':''}>${esc(p.name)}</option>`).join('')}</select><span style="font-size:12.5px;color:var(--tx2)">업무추진 업무를 끌어서 다른 열에 놓으면 상태가 바뀝니다 (본인·마스터만) · 점선 카드는 업무카드(계획/실적)이며 날짜 기준으로 자동 배치됩니다</span></div>
   <div style="display:grid;grid-template-columns:repeat(4,minmax(220px,1fr));gap:12px;overflow-x:auto">`;
   cols.forEach(([st,col])=>{
     const l=tasks.filter(t=>t.stat===st&&(tmU==='전체'||t.unit===tmU)&&(tmP==='전체'||t.ownerId===tmP)).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'));
+    const cl=cards.filter(c=>cardStat(c)===st&&(tmU==='전체'||c.unit===tmU)&&(tmP==='전체'||c.ownerId===tmP)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
     h+=`<div ondragover="event.preventDefault()" ondrop="tmDrop('${st}')" style="background:var(--sf2);border-radius:12px;padding:10px;min-height:260px;border-top:4px solid ${col}">
-    <div style="font-weight:800;font-size:14px;margin-bottom:8px;color:${col}">${st} <span class="badge ba">${l.length}</span></div>`;
+    <div style="font-weight:800;font-size:14px;margin-bottom:8px;color:${col}">${st} <span class="badge ba">${l.length+cl.length}</span></div>`;
     l.forEach(t=>{const uc=UC[t.unit]||'#4338ca',od=t.due&&t.due<ymd(new Date())&&t.stat!=='완료';
       h+=`<div draggable="${canTask(t)}" ondragstart="dragT=${t.id}" style="background:#fff;border:1.5px solid var(--bd2);border-left:4px solid ${uc};border-radius:8px;padding:9px 10px;margin-bottom:8px;cursor:${canTask(t)?'grab':'default'}">
       <div style="display:flex;justify-content:space-between;font-size:12px"><b style="color:${uc}">${t.unit}</b><span style="color:${od?'#b91c1c':'var(--tx2)'};font-weight:${od?700:400}">${t.due?'~ '+t.due.slice(5):''}</span></div>
       <div style="font-weight:600;font-size:13.5px;margin:3px 0;word-break:keep-all">${esc(t.title)}</div>
       <div style="font-size:12px;color:var(--tx2)">${esc(t.who)}${t.stat==='지연'&&t.delayReason?` · <span style="color:#b91c1c">${esc(t.delayReason)}</span>`:''}</div></div>`;});
+    cl.forEach(c=>{const uc=UC[c.unit]||'#4338ca',e=c.end&&c.end!==c.date?'~'+c.end.slice(5):'';
+      h+=`<div onclick="opCard(${c.id})" style="background:#fff;border:1.5px dashed var(--bd2);border-left:4px solid ${uc};border-radius:8px;padding:9px 10px;margin-bottom:8px;cursor:pointer">
+      <div style="display:flex;justify-content:space-between;font-size:12px"><b style="color:${uc}">${c.unit} <span style="color:var(--tx3);font-weight:600">${c.kind}</span></b><span style="color:var(--tx2)">${c.date.slice(5)}${e}</span></div>
+      <div style="font-weight:600;font-size:13.5px;margin:3px 0;word-break:keep-all">${esc(c.title)}</div>
+      <div style="font-size:12px;color:var(--tx2)">${esc(c.who||'')} · 업무카드</div></div>`;});
     h+=`</div>`;
   });
   return h+`</div>`;
