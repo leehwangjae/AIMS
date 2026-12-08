@@ -2090,7 +2090,7 @@ function tmBoard(){
     return `<div title="${esc([c.title,(c.end&&c.end>c.date?c.date+' ~ '+c.end:''),...(c.lines||[])].filter(Boolean).join('\n'))}" ${canCard(c)?`onclick="opCard(${c.id})"`:''} style="cursor:${canCard(c)?'pointer':'default'};margin-bottom:4px;padding:5px 7px;border-radius:6px;border-left:4px solid ${col};background:${act?col+'22':'#fff'};${act?'':`border:1.5px dashed ${col};border-left:4px solid ${col};`}font-size:12px;line-height:1.4"><b style="color:${col}">${c.unit}</b> <span style="color:var(--tx3)">${c.kind}${extra||''}</span><div style="font-weight:600;word-break:keep-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(c.title)}</div></div>`;};
   ppl.forEach(p=>{
     const mine=tasks.filter(t=>t.ownerId===p.id&&(tmU==='전체'||t.unit===tmU));
-    const ing=mine.filter(t=>t.stat==='진행중').length,late=mine.filter(t=>t.stat==='지연').length;
+    const cmine=cards.filter(c=>c.ownerId===p.id&&(tmU==='전체'||c.unit===tmU)),ing=mine.filter(t=>t.stat==='진행중').length+cmine.filter(c=>cardStat(c)==='진행중').length,late=mine.filter(t=>t.stat==='지연').length+cmine.filter(c=>cardStat(c)==='지연').length;
     const myCards=cards.filter(c=>c.ownerId===p.id&&(tmU==='전체'||c.unit===tmU));
     const multi=myCards.filter(c=>c.end&&c.end>c.date&&c.date<=ds[6]&&c.end>=ds[0]).sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
     const lanes=[];
