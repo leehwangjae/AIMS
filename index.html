@@ -1976,26 +1976,34 @@ function hxTable(tb,TW){
   const rows=[...tb.rows],occ=[],cells=[];let nc=0;
   rows.forEach((tr,r)=>{occ[r]=occ[r]||[];let c=0;[...tr.cells].forEach(td=>{while(occ[r][c])c++;const cs=td.colSpan||1,rs=td.rowSpan||1;
     for(let i=0;i<rs;i++)for(let j=0;j<cs;j++){(occ[r+i]=occ[r+i]||[])[c+j]=1;}
-    cells.push({td,r,c,cs,rs,g:hxGroups(td)});c+=cs;nc=Math.max(nc,c);});});
+    const st=getComputedStyle(td),bg=st.backgroundColor;
+    cells.push({td,r,c,cs,rs,st,base:/219,\s*232,\s*245/.test(bg)?4:/243,\s*246,\s*250|201,\s*220,\s*239/.test(bg)?5:3,g:hxGroups(td)});c+=cs;nc=Math.max(nc,c);});});
   let w=[...tb.querySelectorAll(':scope>colgroup>col')].map(x=>parseFloat(x.style.width)||0);
   if(w.length!==nc||w.some(x=>!x))w=Array(nc).fill(100/nc);
   const sw=w.reduce((a,b)=>a+b,0),cw=w.map(x=>Math.round(TW*x/sw));cw[nc-1]+=TW-cw.reduce((a,b)=>a+b,0);
-  // 항목마다 한 행: 행 r 은 n[r] 개 행으로 늘어난다(표는 행 사이에서만 쪽이 나뉘므로 항목이 중간에 잘리지 않는다)
-  const n=rows.map((_,r)=>Math.max(1,...cells.filter(o=>o.r===r&&o.rs===1).map(o=>o.g.length))),R=[0];n.forEach((x,i)=>R[i+1]=R[i]+x);
-  const out=[];
+  // 문단 목록: 항목 안의 문단은 "다음 문단과 함께"(23)로 묶어 항목이 쪽 사이에서 잘리지 않게 한다
+  cells.forEach(o=>{o.P=[];o.g.forEach(g=>g.forEach((p,i)=>o.P.push({t:p.t,b:p.b,k:o.g.length>1&&i<g.length-1})));});
+  // 소제목 행(2칸 이상 병합, 연한 음영)은 아래 행 칸의 첫 문단으로 합쳐 쪽 끝에 홀로 남지 않게 한다
+  const drop={};
   cells.forEach(o=>{
-    const st=getComputedStyle(o.td),bg=st.backgroundColor,th=o.td.tagName==='TH',
-      base=/219,\s*232,\s*245/.test(bg)?4:/243,\s*246,\s*250|201,\s*220,\s*239/.test(bg)?5:3,
-      ctr=th||st.textAlign==='center',wd=cw.slice(o.c,o.c+o.cs).reduce((a,b)=>a+b,0),bold=(parseInt(st.fontWeight)||400)>=600;
-    const put=(row,rspan,paras,bf)=>out.push({row,c:o.c,cs:o.cs,rs:rspan,wd,bf,ctr,th,paras,keep:base===5});
-    // 한글은 병합(rowSpan)된 칸이 걸친 행들을 쪽 사이에서 나누지 못하므로, 병합 없이 행마다 칸을 둔다
-    const T=R[o.r+o.rs]-R[o.r];
-    for(let k=0;k<T;k++)put(R[o.r]+k,1,o.g[k]||[{t:'',b:false}],base===3&&T>1?(k===0?6:k===T-1?8:7):base);
+    if(o.base!==5||o.cs<2||o.rs!==1)return;
+    const nx=cells.filter(x=>x.r===o.r+1&&x.c>=o.c&&x.c<o.c+o.cs);
+    if(!nx.length||nx[0].c!==o.c||nx.some(x=>x.rs!==1)||nx.reduce((a,x)=>a+x.cs,0)!==o.cs)return;
+    nx.forEach((x,i)=>{x.P.unshift({t:i===0?o.P.map(p=>p.t).join(' '):'',b:true,k:true});});
+    o.gone=1;drop[o.r]=1;
   });
-  const nr=R[rows.length];let h='';
+  const map=[];let nr=0;rows.forEach((_,r)=>{map[r]=nr;if(!drop[r])nr++;});
+  const out=[];
+  cells.filter(o=>!o.gone).forEach(o=>{
+    const th=o.td.tagName==='TH',ctr=th||o.st.textAlign==='center',wd=cw.slice(o.c,o.c+o.cs).reduce((a,b)=>a+b,0);
+    const first=drop[o.r]?map[o.r+1]:map[o.r];
+    let last=first;for(let i=0;i<o.rs;i++)if(!drop[o.r+i])last=Math.max(last,map[o.r+i]);
+    for(let k=first;k<=last;k++)out.push({row:k,c:o.c,cs:o.cs,wd,bf:o.base===5?3:o.base,ctr,th,paras:k===first&&o.P.length?o.P:[{t:'',b:false}]});
+  });
+  let h='';
   for(let r=0;r<nr;r++){h+='<hp:tr>';out.filter(x=>x.row===r).sort((a,b)=>a.c-b.c).forEach(x=>{
-    h+=`<hp:tc name="" header="0" hasMargin="0" protect="0" editable="0" dirty="0" borderFillIDRef="${x.bf}"><hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="${x.th||x.ctr?'CENTER':'TOP'}" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">${x.paras.map(p=>hxP(p.t,p.b?7:0,x.keep?23:x.ctr?20:0)).join('')}</hp:subList><hp:cellAddr colAddr="${x.c}" rowAddr="${r}"/><hp:cellSpan colSpan="${x.cs}" rowSpan="${x.rs}"/><hp:cellSz width="${x.wd}" height="282"/><hp:cellMargin left="510" right="510" top="141" bottom="141"/></hp:tc>`;});h+='</hp:tr>';}
-  return `<hp:p id="${hxId()}" paraPrIDRef="0" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="0"><hp:tbl id="${hxId()}" zOrder="0" numberingType="TABLE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="TABLE" repeatHeader="1" rowCnt="${nr}" colCnt="${nc}" cellSpacing="0" borderFillIDRef="3" noAdjust="0"><hp:sz width="${TW}" widthRelTo="ABSOLUTE" height="${nr*282}" heightRelTo="ABSOLUTE" protect="0"/><hp:pos treatAsChar="0" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="PARA" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/><hp:outMargin left="0" right="0" top="0" bottom="0"/><hp:inMargin left="510" right="510" top="141" bottom="141"/>${h}</hp:tbl></hp:run></hp:p>`;
+    h+=`<hp:tc name="" header="0" hasMargin="0" protect="0" editable="0" dirty="0" borderFillIDRef="${x.bf}"><hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="${x.th||x.ctr?'CENTER':'TOP'}" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">${x.paras.map(p=>hxP(p.t,p.b?7:0,p.k?23:x.ctr?20:0)).join('')}</hp:subList><hp:cellAddr colAddr="${x.c}" rowAddr="${r}"/><hp:cellSpan colSpan="${x.cs}" rowSpan="1"/><hp:cellSz width="${x.wd}" height="282"/><hp:cellMargin left="510" right="510" top="141" bottom="141"/></hp:tc>`;});h+='</hp:tr>';}
+  return `<hp:p id="${hxId()}" paraPrIDRef="0" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="0"><hp:tbl id="${hxId()}" zOrder="0" numberingType="TABLE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="CELL" repeatHeader="1" rowCnt="${nr}" colCnt="${nc}" cellSpacing="0" borderFillIDRef="3" noAdjust="0"><hp:sz width="${TW}" widthRelTo="ABSOLUTE" height="${nr*282}" heightRelTo="ABSOLUTE" protect="0"/><hp:pos treatAsChar="0" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="PARA" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/><hp:outMargin left="0" right="0" top="0" bottom="0"/><hp:inMargin left="510" right="510" top="141" bottom="141"/>${h}</hp:tbl></hp:run></hp:p>`;
 }
 function hxBuild(root){
   const TW=72000;let body='',first=true;
