@@ -1988,8 +1988,9 @@ function hxTable(tb,TW){
       base=/219,\s*232,\s*245/.test(bg)?4:/243,\s*246,\s*250|201,\s*220,\s*239/.test(bg)?5:3,
       ctr=th||st.textAlign==='center',wd=cw.slice(o.c,o.c+o.cs).reduce((a,b)=>a+b,0),bold=(parseInt(st.fontWeight)||400)>=600;
     const put=(row,rspan,paras,bf)=>out.push({row,c:o.c,cs:o.cs,rs:rspan,wd,bf,ctr,th,paras,keep:base===5});
-    if(o.rs>1||o.g.length<=1){put(R[o.r],R[o.r+o.rs]-R[o.r],o.g[0]||[{t:'',b:false}],base);}
-    else{const m=o.g.length;o.g.forEach((g,i)=>put(R[o.r]+i,i===m-1?n[o.r]-(m-1):1,g,base===3?(i===0?6:i===m-1?8:7):base));}
+    // 한글은 병합(rowSpan)된 칸이 걸친 행들을 쪽 사이에서 나누지 못하므로, 병합 없이 행마다 칸을 둔다
+    const T=R[o.r+o.rs]-R[o.r];
+    for(let k=0;k<T;k++)put(R[o.r]+k,1,o.g[k]||[{t:'',b:false}],base===3&&T>1?(k===0?6:k===T-1?8:7):base);
   });
   const nr=R[rows.length];let h='';
   for(let r=0;r<nr;r++){h+='<hp:tr>';out.filter(x=>x.row===r).sort((a,b)=>a.c-b.c).forEach(x=>{
