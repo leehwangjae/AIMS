@@ -2352,22 +2352,39 @@ function dBoardM(){
     const own=cards.filter(c=>c.ownerId===p.id),now=own.filter(c=>c.date<=td&&(c.end||c.date)>=td),wk=own.filter(c=>c.date<=wk1&&(c.end||c.date)>=wk0).length;
     return `<div class="dli" style="align-items:flex-start"><div class="uav2" style="background:${AB[p.role]||'#1a6fc4'};flex-shrink:0">${esc(p.name[0])}</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between"><b>${esc(p.name)}</b><span style="font-size:12px;color:var(--tx2)">이번 주 ${wk}건</span></div>`+(now.length?now.slice(0,2).map(c=>`<div style="font-size:12.5px;margin-top:3px;color:${UC[c.unit]||'#4338ca'};font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.title)}</div>`).join('')+(now.length>2?`<div style="font-size:11.5px;color:var(--tx2)">+${now.length-2}건</div>`:''):'<div style="font-size:12.5px;color:var(--tx3);margin-top:3px">오늘 등록된 업무 없음</div>')+`</div></div>`;}).join('')||'<div style="color:var(--tx3);text-align:center;padding:20px 0">구성원 정보가 없습니다</div>')+`</div>`;
 }
+let dBX={};
 function dBoard(){
   if(MOB())return dBoardM();
   const mon=monOf(new Date()),days=[...Array(7)].map((_,i)=>addD(mon,i)),ds=days.map(ymd),today=ymd(new Date()),ppl=tmPeople();
-  const dn=['월','화','수','목','금','토','일'];
-  let h=`<div class="dp" style="margin-top:14px"><div class="dpt">이번 주 팀 현황 <span style="font-size:12.5px;font-weight:500;color:var(--tx2)">${days[0].getMonth()+1}.${days[0].getDate()} ~ ${days[6].getMonth()+1}.${days[6].getDate()}</span><a onclick="pV='team';go('per')">팀 현황 보드 ›</a></div><div style="overflow-x:auto"><table style="width:100%;min-width:860px;border-collapse:collapse;table-layout:fixed"><colgroup><col style="width:120px">${days.map(()=>'<col>').join('')}</colgroup><thead><tr><th style="text-align:left;padding:6px 8px;font-size:12.5px;color:var(--tx2)">구성원</th>${days.map((d,i)=>`<th style="padding:6px 4px;font-size:12.5px;${ds[i]===today?'color:var(--pr);background:#eaf2fb;border-radius:8px 8px 0 0':'color:var(--tx2)'}">${dn[i]} ${d.getDate()}</th>`).join('')}</tr></thead><tbody>`;
-  if(!ppl.length)h+=`<tr><td colspan="8" style="text-align:center;color:var(--tx3);padding:24px">구성원 정보가 없습니다</td></tr>`;
+  const dn=['월','화','수','목','금','토','일'],MAXL=3,ti=ds.indexOf(today);
+  const ST={'지연':'#b91c1c','진행중':null,'예정':null,'완료':'#64748b'};
+  const cols=`display:grid;grid-template-columns:repeat(7,1fr);column-gap:4px`;
+  // 오늘 열 배경/주말 음영
+  const bg=`<div style="position:absolute;inset:0;display:grid;grid-template-columns:repeat(7,1fr);column-gap:4px;pointer-events:none">${ds.map((d,i)=>`<div style="border-radius:8px;background:${d===today?'#eaf2fb':i>4?'#f7f8fb':'transparent'}"></div>`).join('')}</div>`;
+  let h=`<div class="dp" style="margin-top:14px"><div class="dpt">이번 주 팀 현황 <span style="font-size:12.5px;font-weight:500;color:var(--tx2);margin-left:8px">${days[0].getMonth()+1}.${days[0].getDate()} ~ ${days[6].getMonth()+1}.${days[6].getDate()}</span><span style="margin-left:auto;display:flex;gap:10px;font-size:12px;color:var(--tx2);font-weight:500;align-items:center">${UNITS.map(u=>`<span style="display:flex;align-items:center;gap:4px"><i style="width:9px;height:9px;border-radius:3px;background:${UC[u]}"></i>${u}</span>`).join('')}<span style="display:flex;align-items:center;gap:4px"><i style="width:9px;height:9px;border-radius:3px;background:#b91c1c"></i>지연</span></span><a onclick="pV='team';go('per')" style="margin-left:14px">팀 현황 보드 ›</a></div><div style="overflow-x:auto"><div style="min-width:900px">
+  <div style="display:grid;grid-template-columns:170px 1fr;margin-bottom:4px"><div></div><div style="${cols}">${days.map((d,i)=>`<div style="text-align:center;padding:6px 0;font-size:12.5px;font-weight:${ds[i]===today?800:600};color:${ds[i]===today?'var(--pr)':i>4?'var(--tx3)':'var(--tx2)'}">${dn[i]} ${d.getDate()}${ds[i]===today?' · 오늘':''}</div>`).join('')}</div></div>`;
+  if(!ppl.length)h+=`<div style="text-align:center;color:var(--tx3);padding:24px">구성원 정보가 없습니다</div>`;
   ppl.forEach(p=>{
     const mc=cards.filter(c=>c.ownerId===p.id),mt=tasks.filter(t=>t.ownerId===p.id);
-    h+=`<tr><td style="padding:8px;border-top:1px solid var(--bd);vertical-align:top"><div style="display:flex;gap:8px;align-items:center"><div class="uav2" style="background:${AB[p.role]||'#1a6fc4'};flex-shrink:0">${esc(p.name[0])}</div><b style="font-size:13.5px">${esc(p.name)}</b></div></td>`;
-    ds.forEach((d,i)=>{
-      const it=[...mc.filter(c=>c.date<=d&&(c.end||c.date)>=d).map(c=>({t:c.title,c:UC[c.unit]||'#4338ca',k:'c'})),...mt.filter(t=>t.due===d&&t.stat!=='완료').map(t=>({t:'⚑ '+t.title,c:'#b91c1c',k:'d'}))];
-      h+=`<td style="padding:6px 4px;border-top:1px solid var(--bd);border-left:1px solid var(--bd);vertical-align:top;background:${ds[i]===today?'#f6faff':'transparent'}">`+it.slice(0,2).map(x=>`<div title="${esc(x.t)}" style="font-size:12px;margin-bottom:3px;padding:3px 6px;border-radius:5px;background:${x.c}18;color:${x.c};font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.t)}</div>`).join('')+(it.length>2?`<div style="font-size:11.5px;color:var(--tx2);padding-left:4px">+${it.length-2}건</div>`:'')+`</td>`;
+    const wk=mc.filter(c=>c.date<=ds[6]&&(c.end||c.date)>=ds[0]);
+    const late=mc.filter(c=>c.kind==='계획'&&cardStat(c)==='지연').length,prog=wk.filter(c=>cardStat(c)==='진행중').length;
+    const bars=wk.map(c=>({t:c.title,u:c.unit,st:cardStat(c),s:Math.max(0,ds.findIndex(d=>d>=c.date)<0?0:ds.findIndex(d=>d>=c.date)),e:(()=>{const e=c.end||c.date;let k=-1;ds.forEach((d,i)=>{if(d<=e)k=i;});return k;})(),rg:c.end&&c.end>c.date,dt:c.date.slice(5).replace('-','.')+(c.end&&c.end>c.date?'~'+c.end.slice(5).replace('-','.'):'')}));
+    bars.forEach(b=>{if(b.s>b.e)b.e=b.s;});
+    mt.filter(t=>t.stat!=='완료'&&ds.includes(t.due)).forEach(t=>{const i=ds.indexOf(t.due);bars.push({t:'⚑ '+t.title,u:null,st:'마감',s:i,e:i,dt:t.due.slice(5).replace('-','.')+' 마감'});});
+    const rk=x=>x.st==='지연'?0:x.st==='마감'?1:2;
+    bars.sort((x,y)=>rk(x)-rk(y)||x.s-y.s||(y.e-y.s)-(x.e-x.s));
+    const lanes=[];bars.forEach(b=>{let L=lanes.findIndex(l=>l.every(o=>o.e<b.s||o.s>b.e));if(L<0){L=lanes.length;lanes.push([]);}lanes[L].push(b);b.L=L;});
+    const open=!!dBX[p.id],show=open?lanes.length:Math.min(lanes.length,MAXL),hid=bars.filter(b=>b.L>=show);
+    const stat=[prog?`<span style="color:var(--pr)">진행 ${prog}</span>`:'',late?`<span style="color:#b91c1c;font-weight:700">지연 ${late}</span>`:'',`<span>주간 ${wk.length}건</span>`].filter(Boolean).join(' · ');
+    h+=`<div style="display:grid;grid-template-columns:170px 1fr;border-top:1px solid var(--bd);padding:8px 0"><div style="display:flex;gap:10px;align-items:flex-start;padding-right:8px"><div class="uav2" style="background:${AB[p.role]||'#1a6fc4'};flex-shrink:0">${esc(p.name[0])}</div><div><b style="font-size:14px">${esc(p.name)}</b><div style="font-size:11.5px;color:var(--tx2);margin-top:3px;line-height:1.5">${stat}</div></div></div><div style="position:relative">${bg}<div style="position:relative;${cols};grid-auto-rows:26px;row-gap:3px;min-height:26px">`;
+    if(!bars.length)h+=`<div style="grid-column:1/-1;grid-row:1;align-self:center;text-align:center;font-size:12px;color:var(--tx3)">일정 없음</div>`;
+    bars.filter(b=>b.L<show).forEach(b=>{
+      const c=b.st==='지연'||b.st==='마감'?'#b91c1c':(UC[b.u]||'#4338ca'),done=b.st==='완료';
+      h+=`<div title="${esc(b.t)} · ${b.dt}${b.st&&b.st!=='마감'?' · '+b.st:''}" style="grid-column:${b.s+1}/${b.e+2};grid-row:${b.L+1};display:flex;align-items:center;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;line-height:1;background:${done?'#eef1f5':`linear-gradient(${c}1c,${c}1c),#fff`};color:${done?'#64748b':c};border-left:3px solid ${done?'#cbd5e1':c};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;${done?'text-decoration:line-through;text-decoration-color:#94a3b8;':''}">${b.st==='지연'?'⚠ ':''}<span style="overflow:hidden;text-overflow:ellipsis">${esc(b.t)}</span></div>`;
     });
-    h+=`</tr>`;
+    h+=`</div>`+(hid.length?`<div style="position:relative;margin-top:4px;text-align:left"><a onclick="dBX['${esc(p.id)}']=1;go('dash')" style="font-size:12px;color:var(--pr);cursor:pointer;font-weight:600">+${hid.length}건 더 보기</a></div>`:open&&lanes.length>MAXL?`<div style="position:relative;margin-top:4px"><a onclick="dBX['${esc(p.id)}']=0;go('dash')" style="font-size:12px;color:var(--tx2);cursor:pointer;font-weight:600">접기</a></div>`:'')+`</div></div>`;
   });
-  return h+`</tbody></table></div></div>`;
+  return h+`</div></div></div>`;
 }
 let dRollT=null,dHold=0,dRi=0;
 function dRollStart(nx,T){
